@@ -144,17 +144,14 @@ function buildLocalCategorias() {
   );
 }
 
-// Recorta os lançamentos pelo período pedido na query (data_inicio / data_fim).
-// Sem isso, qualquer relatório local devolve o acumulado de toda a base.
-function filtrarPorPeriodo(rows, params = {}) {
-  let lista = rows;
-  if (params.data_inicio) {
-    lista = lista.filter((l) => formatDate(l.data_lancamento) >= formatDate(params.data_inicio));
-  }
-  if (params.data_fim) {
-    lista = lista.filter((l) => formatDate(l.data_lancamento) <= formatDate(params.data_fim));
-  }
-  return lista;
+function filtrarPorPeriodo(lancamentos, { data_inicio, data_fim } = {}) {
+  if (!data_inicio && !data_fim) return lancamentos;
+  return lancamentos.filter((item) => {
+    const data = String(item.data_lancamento || '').slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(data) &&
+      (!data_inicio || data >= data_inicio) &&
+      (!data_fim || data <= data_fim);
+  });
 }
 
 function calcularDre(lancamentos, params = {}) {
@@ -192,10 +189,7 @@ function calcularDre(lancamentos, params = {}) {
     .sort((a, b) => b.total - a.total);
 
   return {
-    periodo: {
-      data_inicio: params.data_inicio || 'local',
-      data_fim: params.data_fim || 'local',
-    },
+    periodo: { data_inicio: params.data_inicio || 'local', data_fim: params.data_fim || 'local' },
     receita_bruta: arredondar(totais.receita_bruta),
     deducoes_receita: arredondar(totais.deducao_receita),
     receita_liquida: arredondar(receita_liquida),
@@ -246,12 +240,12 @@ function getLocalDataForRoute(pathname, params = {}) {
   if (normalized === '/alertas') return buildLocalAlertas();
   if (normalized === '/categorias') return buildLocalCategorias();
   if (normalized === '/relatorios/dre') {
-    return getLocalRows('lancamento_financeiro')
-      .then((todos) => calcularDre(filtrarPorPeriodo(todos, mergedParams), mergedParams));
+    return getLocalRows('lancamento_financeiro').then((rows) =>
+      calcularDre(filtrarPorPeriodo(rows, mergedParams), mergedParams));
   }
   if (normalized === '/relatorios/fluxo-de-caixa') {
-    return getLocalRows('lancamento_financeiro').then((todos) => {
-      const rows = filtrarPorPeriodo(todos, mergedParams);
+    return getLocalRows('lancamento_financeiro').then((registros) => {
+      const rows = filtrarPorPeriodo(registros, mergedParams);
       const totais = { receita: 0, despesa: 0, investimento: 0, custo: 0 };
       rows.forEach((l) => { totais[l.tipo] = (totais[l.tipo] || 0) + Number(l.valor || 0); });
       const saldo = totais.receita - totais.despesa - totais.custo - totais.investimento;

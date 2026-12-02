@@ -80,7 +80,7 @@ router.post("/cadastro", async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("ERRO NO CADASTRO:", err);
+    console.error("ERRO NO CADASTRO");
     return res.status(500).json({ erro: "Erro interno ao cadastrar." });
   }
 });
@@ -89,10 +89,6 @@ router.post("/cadastro", async (req, res) => {
 router.post("/login", async (req, res) => {
   const { email, senha } = req.body;
 
-  console.log("POST /auth/login foi chamado");
-  console.log("BODY RECEBIDO:", req.body);
-  console.log("EMAIL RECEBIDO:", JSON.stringify(email));
-  console.log("SENHA RECEBIDA:", JSON.stringify(senha));
 
   if (!email || !senha) {
     return res.status(400).json({ erro: "E-mail e senha são obrigatórios." });
@@ -107,15 +103,12 @@ router.post("/login", async (req, res) => {
       .eq("email", emailLimpo)
       .single();
 
-    console.log("USUARIO ENCONTRADO:", usuario);
-    console.log("ERRO SUPABASE:", error);
 
     if (error || !usuario) {
       return res.status(401).json({ erro: "Credenciais inválidas." });
     }
 
     const senhaOk = await bcrypt.compare(senha, usuario.senha_hash);
-    console.log("RESULTADO BCRYPT:", senhaOk);
 
     if (!senhaOk) {
       return res.status(401).json({ erro: "Credenciais inválidas." });
@@ -154,7 +147,7 @@ router.post("/login", async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("ERRO NO LOGIN:", err);
+    console.error("ERRO NO LOGIN");
     return res.status(500).json({ erro: "Erro interno ao fazer login." });
   }
 });
