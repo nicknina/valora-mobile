@@ -144,7 +144,20 @@ function buildLocalCategorias() {
   );
 }
 
-function calcularDre(lancamentos) {
+// Recorta os lançamentos pelo período pedido na query (data_inicio / data_fim).
+// Sem isso, qualquer relatório local devolve o acumulado de toda a base.
+function filtrarPorPeriodo(rows, params = {}) {
+  let lista = rows;
+  if (params.data_inicio) {
+    lista = lista.filter((l) => formatDate(l.data_lancamento) >= formatDate(params.data_inicio));
+  }
+  if (params.data_fim) {
+    lista = lista.filter((l) => formatDate(l.data_lancamento) <= formatDate(params.data_fim));
+  }
+  return lista;
+}
+
+function calcularDre(lancamentos, params = {}) {
   const classificacoes = [
     'receita_bruta',
     'deducao_receita',
@@ -179,7 +192,10 @@ function calcularDre(lancamentos) {
     .sort((a, b) => b.total - a.total);
 
   return {
-    periodo: { data_inicio: 'local', data_fim: 'local' },
+    periodo: {
+      data_inicio: params.data_inicio || 'local',
+      data_fim: params.data_fim || 'local',
+    },
     receita_bruta: arredondar(totais.receita_bruta),
     deducoes_receita: arredondar(totais.deducao_receita),
     receita_liquida: arredondar(receita_liquida),
@@ -229,9 +245,13 @@ function getLocalDataForRoute(pathname, params = {}) {
   if (normalized === '/notas') return buildLocalNotas(mergedParams);
   if (normalized === '/alertas') return buildLocalAlertas();
   if (normalized === '/categorias') return buildLocalCategorias();
-  if (normalized === '/relatorios/dre') return getLocalRows('lancamento_financeiro').then((rows) => calcularDre(rows));
+  if (normalized === '/relatorios/dre') {
+    return getLocalRows('lancamento_financeiro')
+      .then((todos) => calcularDre(filtrarPorPeriodo(todos, mergedParams), mergedParams));
+  }
   if (normalized === '/relatorios/fluxo-de-caixa') {
-    return getLocalRows('lancamento_financeiro').then((rows) => {
+    return getLocalRows('lancamento_financeiro').then((todos) => {
+      const rows = filtrarPorPeriodo(todos, mergedParams);
       const totais = { receita: 0, despesa: 0, investimento: 0, custo: 0 };
       rows.forEach((l) => { totais[l.tipo] = (totais[l.tipo] || 0) + Number(l.valor || 0); });
       const saldo = totais.receita - totais.despesa - totais.custo - totais.investimento;
