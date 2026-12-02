@@ -12,6 +12,7 @@ import LancamentosScreen from "../screens/LancamentosScreen";
 import NovoLancamentoScreen from "../screens/NovoLancamentoScreen";
 import PrecosMediosScreen from "../screens/PrecosMediosScreen";
 import NotasScreen from "../screens/NotasScreen";
+import ProjecaoScreen from "../screens/ProjecaoScreen";
 import NovaNotaFiscalScreen from "../screens/NovaNotaFiscalScreen";
 import AlertasScreen from "../screens/AlertasScreen";
 import ContasScreen from "../screens/ContasScreen";
@@ -89,6 +90,20 @@ function TabsAutenticadas() {
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               name={focused ? "document-text" : "document-text-outline"}
+              size={size}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Projecao"
+        component={ProjecaoScreen}
+        options={{
+          tabBarLabel: "Projeção",
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? "stats-chart" : "stats-chart-outline"}
               size={size}
               color={color}
             />
